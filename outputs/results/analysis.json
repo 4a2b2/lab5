@@ -1,0 +1,395 @@
+{
+  "n_val": 801,
+  "n_errors": 197,
+  "error_rate": 0.2459425717852684,
+  "errors_by_pair": {
+    "neutral->positive": 29,
+    "positive->neutral": 27,
+    "negative->positive": 70,
+    "neutral->negative": 18,
+    "negative->neutral": 12,
+    "positive->negative": 41
+  },
+  "val_metrics": {
+    "accuracy": 0.7540574282147315,
+    "macro_f1": 0.6611367651261268,
+    "weighted_f1": 0.750198323913361,
+    "per_class": {
+      "negative": {
+        "precision": 0.7268518518518519,
+        "recall": 0.6569037656903766,
+        "f1": 0.6901098901098901,
+        "support": 239
+      },
+      "neutral": {
+        "precision": 0.4868421052631579,
+        "recall": 0.44047619047619047,
+        "f1": 0.4625,
+        "support": 84
+      },
+      "positive": {
+        "precision": 0.8055009823182712,
+        "recall": 0.8577405857740585,
+        "f1": 0.8308004052684904,
+        "support": 478
+      }
+    },
+    "confusion_matrix": [
+      [
+        157,
+        12,
+        70
+      ],
+      [
+        18,
+        37,
+        29
+      ],
+      [
+        41,
+        27,
+        410
+      ]
+    ]
+  },
+  "bad_cases_top": [
+    {
+      "guid": "3674",
+      "text": "RT @karanjohar: Storming the box office nationwide!!!! @ssrajamouli @RanaDaggubati #prabhas @tamannaahspeaks #Baahubali",
+      "image": "data\\3674.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.008164855651557446,
+      "p_pred": 0.9600250720977783,
+      "probs": {
+        "negative": 0.0318,
+        "neutral": 0.0082,
+        "positive": 0.96
+      }
+    },
+    {
+      "guid": "4080",
+      "text": "The punishment is to drink the very bitter tea. YH wants to verify the lvl of bitterness of the tea http://��",
+      "image": "data\\4080.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.010288277640938759,
+      "p_pred": 0.9183060526847839,
+      "probs": {
+        "negative": 0.0714,
+        "neutral": 0.0103,
+        "positive": 0.9183
+      }
+    },
+    {
+      "guid": "165",
+      "text": "Got some sweet #packers merchandise for my birthday including this hoodie. #delighted @packers_uk @OvertimeIreland",
+      "image": "data\\165.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.010434952564537525,
+      "p_pred": 0.9655085802078247,
+      "probs": {
+        "negative": 0.0241,
+        "neutral": 0.0104,
+        "positive": 0.9655
+      }
+    },
+    {
+      "guid": "27",
+      "text": "RT @PoshbikesDotCom: Cycling hero Greg LeMond stopped by the @PoshbikesDotCom stand today. Super enthusiastic about our brands!",
+      "image": "data\\27.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.010862027294933796,
+      "p_pred": 0.9622581005096436,
+      "probs": {
+        "negative": 0.0269,
+        "neutral": 0.0109,
+        "positive": 0.9623
+      }
+    },
+    {
+      "guid": "25",
+      "text": "RT @curiosityhouse: Author @CarolynjMorris reads to an enthusiastic audience #BigHeartDays @CreemoreOntario",
+      "image": "data\\25.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.011254139244556427,
+      "p_pred": 0.9641905426979065,
+      "probs": {
+        "negative": 0.0246,
+        "neutral": 0.0113,
+        "positive": 0.9642
+      }
+    },
+    {
+      "guid": "4537",
+      "text": "RT @TOWER_Suzuka: DVD&BRD���~�m�k���Ф�LiSA�����(@LiSA_OLiVE)�����礯����`����󤬽줭�ޤ�����9th���󥰥롸Empty MERMAiD����LiSA��������~�򵣵����������Υ��å�����`��ȤΤ��ȣ�������g�`���ʤ���(��) htt��",
+      "image": "data\\4537.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.01140920352190733,
+      "p_pred": 0.9632402658462524,
+      "probs": {
+        "negative": 0.0254,
+        "neutral": 0.0114,
+        "positive": 0.9632
+      }
+    },
+    {
+      "guid": "2736",
+      "text": "NEW TRUE RELIGION UNISEX DISTRESSED BUDDHA TRUCKER HAT CAP TR1486 OFF WHITE",
+      "image": "data\\2736.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.012573075480759144,
+      "p_pred": 0.9519808888435364,
+      "probs": {
+        "negative": 0.0354,
+        "neutral": 0.0126,
+        "positive": 0.952
+      }
+    },
+    {
+      "guid": "2720",
+      "text": "Why are you feeling dispirited? Take the quiz:",
+      "image": "data\\2720.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.014889130368828773,
+      "p_pred": 0.9044780731201172,
+      "probs": {
+        "negative": 0.0806,
+        "neutral": 0.0149,
+        "positive": 0.9045
+      }
+    },
+    {
+      "guid": "3375",
+      "text": "RT @FairyTGourmet: RT + Follow @FairyTGourmet to #win at 11k followers. 4 #chocolate treats!!",
+      "image": "data\\3375.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.016707798466086388,
+      "p_pred": 0.9577523469924927,
+      "probs": {
+        "negative": 0.0255,
+        "neutral": 0.0167,
+        "positive": 0.9578
+      }
+    },
+    {
+      "guid": "46",
+      "text": "RT @Lexxinnn: Meek done set it off with this one ???",
+      "image": "data\\46.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.017493469640612602,
+      "p_pred": 0.9478841423988342,
+      "probs": {
+        "negative": 0.0346,
+        "neutral": 0.0175,
+        "positive": 0.9479
+      }
+    },
+    {
+      "guid": "26",
+      "text": "Waxwing trills, Chickadees calling \"here sweetie\", enthusiastic athletes, blue sky & snow at #ualbertafarm #UAlberta",
+      "image": "data\\26.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.018053166568279266,
+      "p_pred": 0.9538474082946777,
+      "probs": {
+        "negative": 0.0281,
+        "neutral": 0.0181,
+        "positive": 0.9538
+      }
+    },
+    {
+      "guid": "2696",
+      "text": "Need an expert opinion: aren't these types of feeders discouraged?",
+      "image": "data\\2696.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.02463355101644993,
+      "p_pred": 0.8684839010238647,
+      "probs": {
+        "negative": 0.1069,
+        "neutral": 0.0246,
+        "positive": 0.8685
+      }
+    }
+  ],
+  "bad_cases_diverse": [
+    {
+      "guid": "1538",
+      "text": "#Gardenofthegods #colorado #breathtaking #PicsArt #naturephotography #ScenicStops #winter #gloomy #stillbeautiful",
+      "image": "data\\1538.jpg",
+      "true": "negative",
+      "pred": "positive",
+      "p_true": 0.02818291261792183,
+      "p_pred": 0.9630658626556396,
+      "probs": {
+        "negative": 0.0282,
+        "neutral": 0.0088,
+        "positive": 0.9631
+      }
+    },
+    {
+      "guid": "1492",
+      "text": "#Explicit #Finished: Check out this cool episode: https://t.co/ibhBTqTyT2 by @SleepyCabin",
+      "image": "data\\1492.jpg",
+      "true": "negative",
+      "pred": "positive",
+      "p_true": 0.02840876765549183,
+      "p_pred": 0.9575824737548828,
+      "probs": {
+        "negative": 0.0284,
+        "neutral": 0.014,
+        "positive": 0.9576
+      }
+    },
+    {
+      "guid": "381",
+      "text": "Ghetto Wrap Job #ThanksMom #Stabbed",
+      "image": "data\\381.jpg",
+      "true": "positive",
+      "pred": "negative",
+      "p_true": 0.08117583394050598,
+      "p_pred": 0.8684130907058716,
+      "probs": {
+        "negative": 0.8684,
+        "neutral": 0.0504,
+        "positive": 0.0812
+      }
+    },
+    {
+      "guid": "4626",
+      "text": "RT @theAGU: Slow and Go: Pulsing Slip Rates on the Creeping Section of the San Andreas Fault http://t.co/a0TsVh2wNy #AGUpubs http://t.co/WG��",
+      "image": "data\\4626.jpg",
+      "true": "positive",
+      "pred": "negative",
+      "p_true": 0.08609738945960999,
+      "p_pred": 0.8620092868804932,
+      "probs": {
+        "negative": 0.862,
+        "neutral": 0.0519,
+        "positive": 0.0861
+      }
+    },
+    {
+      "guid": "3674",
+      "text": "RT @karanjohar: Storming the box office nationwide!!!! @ssrajamouli @RanaDaggubati #prabhas @tamannaahspeaks #Baahubali",
+      "image": "data\\3674.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.008164855651557446,
+      "p_pred": 0.9600250720977783,
+      "probs": {
+        "negative": 0.0318,
+        "neutral": 0.0082,
+        "positive": 0.96
+      }
+    },
+    {
+      "guid": "4080",
+      "text": "The punishment is to drink the very bitter tea. YH wants to verify the lvl of bitterness of the tea http://��",
+      "image": "data\\4080.jpg",
+      "true": "neutral",
+      "pred": "positive",
+      "p_true": 0.010288277640938759,
+      "p_pred": 0.9183060526847839,
+      "probs": {
+        "negative": 0.0714,
+        "neutral": 0.0103,
+        "positive": 0.9183
+      }
+    },
+    {
+      "guid": "4806",
+      "text": "#viEUwsLive - Heated debate on #GMOs: European Commission brushes off criticisms | VIDEO: http://t.co/ZTR9ElQozy http://t.co/ZRyTaA8ug4",
+      "image": "data\\4806.jpg",
+      "true": "positive",
+      "pred": "neutral",
+      "p_true": 0.17147822678089142,
+      "p_pred": 0.5267224907875061,
+      "probs": {
+        "negative": 0.3018,
+        "neutral": 0.5267,
+        "positive": 0.1715
+      }
+    },
+    {
+      "guid": "4305",
+      "text": "New on Ebay UK DAMAGED APPLE iPHONE 6 16GB SPACE GREY SMARTPHONE (O2) - SPARES REPAIRS (RN�� http://t.co/sQEVu4WIOD http://t.co/yK5XXUcaRq",
+      "image": "data\\4305.jpg",
+      "true": "positive",
+      "pred": "neutral",
+      "p_true": 0.1838938593864441,
+      "p_pred": 0.6042462587356567,
+      "probs": {
+        "negative": 0.2119,
+        "neutral": 0.6042,
+        "positive": 0.1839
+      }
+    }
+  ],
+  "attention": {
+    "mean_text_attn_per_query": [
+      0.4588,
+      0.4605,
+      0.4579,
+      0.4601
+    ],
+    "mean_text_attn_overall": 0.4593280255794525,
+    "frac_samples_text_dominant": 0.003745318352059925,
+    "accuracy_text_dominant": 1.0,
+    "accuracy_image_dominant": 0.7531328320802005,
+    "n_text_dominant": 3,
+    "n_image_dominant": 798,
+    "val_metrics_seed42": {
+      "accuracy": 0.7540574282147315,
+      "macro_f1": 0.6611367651261268,
+      "weighted_f1": 0.750198323913361,
+      "per_class": {
+        "negative": {
+          "precision": 0.7268518518518519,
+          "recall": 0.6569037656903766,
+          "f1": 0.6901098901098901,
+          "support": 239
+        },
+        "neutral": {
+          "precision": 0.4868421052631579,
+          "recall": 0.44047619047619047,
+          "f1": 0.4625,
+          "support": 84
+        },
+        "positive": {
+          "precision": 0.8055009823182712,
+          "recall": 0.8577405857740585,
+          "f1": 0.8308004052684904,
+          "support": 478
+        }
+      },
+      "confusion_matrix": [
+        [
+          157,
+          12,
+          70
+        ],
+        [
+          18,
+          37,
+          29
+        ],
+        [
+          41,
+          27,
+          410
+        ]
+      ]
+    }
+  }
+}
