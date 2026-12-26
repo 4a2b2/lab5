@@ -1,0 +1,15 @@
+# Raw dataset (do not commit raw data files)
+data/
+train.txt
+test_without_label.txt
+
+# Cached encoder features (regenerate with src.extract_features)
+outputs/cache/
+outputs/checkpoints/
+outputs/*.log
+outputs/splits/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
