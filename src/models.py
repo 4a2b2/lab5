@@ -54,6 +54,49 @@ class ModalityEncoder(nn.Module):
         return self.proj(x)
 
 
+class TokenAttentionPooling(nn.Module):
+    """Learnable attention pooling over the last-layer token sequence.
+
+    Replaces the fixed mean pooling of the frozen tweet-RoBERTa encoder with
+    Q learnable queries that attend over all non-padding tokens.  With
+    ``residual_mean=True`` the pooled vector is added to the mean-pooled
+    embedding, so the layer can only improve on (never degrade) the frozen
+    baseline.  Input ``tokens`` is (B, L, D) and ``mask`` is (B, L) with 1 for
+    real tokens and 0 for padding.
+    """
+
+    def __init__(
+        self,
+        in_dim: int,
+        num_queries: int = 4,
+        dropout: float = 0.1,
+        residual_mean: bool = True,
+    ):
+        super().__init__()
+        self.in_dim = in_dim
+        self.num_queries = num_queries
+        self.residual_mean = residual_mean
+        self.norm = nn.LayerNorm(in_dim)
+        self.queries = nn.Parameter(torch.randn(num_queries, in_dim) * (in_dim ** -0.5))
+        self.drop = nn.Dropout(dropout)
+        self.out_norm = nn.LayerNorm(in_dim)
+
+    def forward(self, tokens, mask=None):
+        x = self.norm(tokens.float())  # (B, L, D)
+        if mask is None:
+            mask = torch.ones(x.shape[:2], device=x.device, dtype=x.dtype)
+        m = mask.float().unsqueeze(-1)  # (B, L, 1)
+        scores = torch.einsum("bld,qd->bql", x, self.queries) / (self.in_dim ** 0.5)
+        scores = scores.masked_fill(mask.unsqueeze(1) <= 0, -1e9)
+        attn = torch.softmax(scores, dim=-1)  # (B, Q, L)
+        pooled = torch.einsum("bql,bld->bqd", attn, x).mean(dim=1)  # (B, D)
+        out = self.out_norm(self.drop(pooled))
+        if self.residual_mean:
+            mean = (x * m).sum(dim=1) / m.sum(dim=1).clamp(min=1.0)
+            out = out + mean
+        return out
+
+
 class UniModalClassifier(nn.Module):
     """Single-modality baseline (text-only or image-only)."""
 
@@ -61,7 +104,7 @@ class UniModalClassifier(nn.Module):
         super().__init__()
         self.net = MLP(input_dim, hidden_dim, num_classes, dropout)
 
-    def forward(self, text_x=None, image_x=None):
+    def forward(self, text_x=None, image_x=None, text_mask=None):
         x = text_x if text_x is not None else image_x
         return self.net(x)
 
@@ -73,7 +116,7 @@ class EarlyFusion(nn.Module):
         super().__init__()
         self.net = MLP(text_dim + image_dim, hidden_dim, num_classes, dropout)
 
-    def forward(self, text_x=None, image_x=None):
+    def forward(self, text_x=None, image_x=None, text_mask=None):
         return self.net(torch.cat([text_x, image_x], dim=-1))
 
 
@@ -85,7 +128,7 @@ class LateFusion(nn.Module):
         self.text_head = MLP(text_dim, hidden_dim, num_classes, dropout)
         self.image_head = MLP(image_dim, hidden_dim, num_classes, dropout)
 
-    def forward(self, text_x=None, image_x=None):
+    def forward(self, text_x=None, image_x=None, text_mask=None):
         lt = self.text_head(text_x)
         li = self.image_head(image_x)
         logits = 0.5 * (lt + li)
@@ -126,7 +169,7 @@ class GMUFusion(_DualEncoder):
         self.gate = nn.Linear(2 * d, d)
         self.head = MLP(d, d, num_classes, dropout)
 
-    def forward(self, text_x=None, image_x=None):
+    def forward(self, text_x=None, image_x=None, text_mask=None):
         t = self.text_enc(text_x)
         v = self.image_enc(image_x)
         t, v, _ = self._apply_modality_dropout(t, v)
@@ -161,6 +204,9 @@ class CrossModalAttentionFusion(_DualEncoder):
         num_heads: int = 4,
         num_queries: int = 4,
         modality_dropout: float = 0.1,
+        text_input: str = "vector",
+        token_pool_queries: int = 4,
+        token_pool_residual: bool = True,
     ):
         super().__init__(text_dim, image_dim, hidden_dim, dropout)
         d = hidden_dim
@@ -169,6 +215,13 @@ class CrossModalAttentionFusion(_DualEncoder):
         self.num_heads = num_heads
         self.head_dim = d // num_heads
         self.modality_dropout = modality_dropout
+        self.text_input = text_input
+        self.token_pool = None
+        if text_input == "tokens":
+            self.token_pool = TokenAttentionPooling(
+                text_dim, num_queries=token_pool_queries, dropout=dropout,
+                residual_mean=token_pool_residual,
+            )
         self.queries = nn.Parameter(torch.randn(num_queries, d) * 0.02)
         self.q_proj = nn.Linear(d, d)
         self.k_proj = nn.Linear(d, d)
@@ -180,7 +233,16 @@ class CrossModalAttentionFusion(_DualEncoder):
         self.gate = nn.Linear(2 * d, d)
         self.head = MLP((num_queries + 1) * d, d, num_classes, dropout)
 
-    def forward(self, text_x=None, image_x=None, return_attn: bool = False):
+    def encode_text(self, text_x, text_mask=None):
+        if self.token_pool is not None:
+            return self.token_pool(text_x, text_mask)
+        return text_x
+
+    def forward(self, text_x=None, image_x=None, return_attn: bool = False,
+                return_features: bool = False, text_mask=None):
+        if isinstance(text_x, tuple):  # (tokens, mask) convenience form
+            text_x, text_mask = text_x
+        text_x = self.encode_text(text_x, text_mask)
         t = self.text_enc(text_x)
         v = self.image_enc(image_x)
         t, v, _ = self._apply_modality_dropout(t, v)
@@ -201,6 +263,8 @@ class CrossModalAttentionFusion(_DualEncoder):
         summary = g * t + (1 - g) * v
         feat = torch.cat([q_out.flatten(1), summary], dim=-1)
         logits = self.head(feat)
+        if return_features:
+            return logits, feat
         if return_attn:
             # attn_w: (B, H, Q, 2) -> average over heads: (B, Q, 2)
             return logits, attn_w.mean(dim=1)
@@ -232,5 +296,32 @@ def build_model(name: str, text_dim: int, image_dim: int, cfg: dict) -> nn.Modul
             num_heads=cfg.get("num_heads", 4),
             num_queries=cfg.get("num_queries", 4),
             modality_dropout=cfg.get("modality_dropout", 0.1),
+            text_input=cfg.get("text_input", "vector"),
+            token_pool_queries=cfg.get("token_pool_queries", 4),
+            token_pool_residual=bool(cfg.get("token_pool_residual", True)),
+        )
+    if name in ("text_only_tokens",):
+        return TokenTextClassifier(
+            text_dim, hidden, dropout,
+            token_pool_queries=cfg.get("token_pool_queries", 4),
+            token_pool_residual=bool(cfg.get("token_pool_residual", True)),
         )
     raise ValueError(f"Unknown model: {name}")
+
+
+class TokenTextClassifier(nn.Module):
+    """Text-only baseline that pools the token sequence with learned attention."""
+
+    def __init__(self, text_dim: int, hidden_dim: int = 256, dropout: float = 0.3,
+                 num_classes: int = 3, token_pool_queries: int = 4, token_pool_residual: bool = True):
+        super().__init__()
+        self.token_pool = TokenAttentionPooling(
+            text_dim, num_queries=token_pool_queries, dropout=dropout,
+            residual_mean=token_pool_residual,
+        )
+        self.net = MLP(text_dim, hidden_dim, num_classes, dropout)
+
+    def forward(self, text_x=None, image_x=None, text_mask=None):
+        if isinstance(text_x, tuple):
+            text_x, text_mask = text_x
+        return self.net(self.token_pool(text_x, text_mask))

@@ -136,7 +136,8 @@ def fig_ablation():
         ("abl_encoder_roberta_base", "CMA + roberta-base encoder"),
         ("abl_loss_weighted_ce", "CMA + class-weighted CE"),
         ("abl_loss_focal", "CMA + Focal loss"),
-        ("tune_mixup0.4", "CMA + Mixup a=0.4 (final)"),
+        ("tune_mixup0.4", "CMA + Mixup a=0.4"),
+        ("final_cma_knn_val", "CMA + Mixup + kNN (final)"),
     ]
     labels, accs, f1s, accs_s, f1s_s = [], [], [], [], []
     for key, label in keys:

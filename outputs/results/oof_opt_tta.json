@@ -1,0 +1,219 @@
+{
+  "name": "opt_tta",
+  "description": "5-fold out-of-fold evaluation (seed=42) of opt_tta",
+  "config": {
+    "model": "cma",
+    "text": "tweet_roberta_clean",
+    "image": "clip_image",
+    "hidden_dim": 128,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 30,
+    "batch_size": 256,
+    "scheduler": "cosine",
+    "min_lr": 1e-05,
+    "patience": 6,
+    "loss": "ce",
+    "label_smoothing": 0.0,
+    "select_metric": "macro_f1",
+    "aux_weight": 0.0,
+    "modality_dropout": 0.1,
+    "num_heads": 4,
+    "num_queries": 4,
+    "threads": 8,
+    "focal_gamma": 2.0,
+    "grad_clip": 1.0,
+    "augment": "none",
+    "mixup_alpha": 0.4,
+    "text_input": "vector",
+    "token_pool_queries": 4,
+    "token_pool_residual": true,
+    "ema_decay": 0.0,
+    "clean_dup": "none",
+    "dup_key": "clean",
+    "tta_flip": true,
+    "use_knn": true,
+    "knn_k": 40,
+    "knn_temperature": 0.07,
+    "knn_text_weight": 0.5,
+    "knn_weight": 0.45
+  },
+  "seeds": [
+    42,
+    43
+  ],
+  "fixed_epochs": 6,
+  "n_splits": 5,
+  "split_seed": 42,
+  "knn": {
+    "knn_k": 40,
+    "knn_temperature": 0.07,
+    "knn_text_weight": 0.5,
+    "knn_weight": 0.45,
+    "enabled": true
+  },
+  "overall_neural": {
+    "accuracy": 0.7555,
+    "macro_f1": 0.6523785746915874,
+    "weighted_f1": 0.7510353505325711,
+    "per_class": {
+      "negative": {
+        "precision": 0.6799350121852152,
+        "recall": 0.7015926236378877,
+        "f1": 0.6905940594059405,
+        "support": 1193
+      },
+      "neutral": {
+        "precision": 0.4968553459119497,
+        "recall": 0.37708830548926014,
+        "f1": 0.4287652645861601,
+        "support": 419
+      },
+      "positive": {
+        "precision": 0.8270093839249286,
+        "recall": 0.8488274706867671,
+        "f1": 0.8377764000826617,
+        "support": 2388
+      }
+    },
+    "confusion_matrix": [
+      [
+        837,
+        75,
+        281
+      ],
+      [
+        118,
+        158,
+        143
+      ],
+      [
+        276,
+        85,
+        2027
+      ]
+    ]
+  },
+  "overall": {
+    "accuracy": 0.7685,
+    "macro_f1": 0.6581055894220244,
+    "weighted_f1": 0.7603146673024023,
+    "per_class": {
+      "negative": {
+        "precision": 0.6917534027221778,
+        "recall": 0.7242246437552389,
+        "f1": 0.7076167076167076,
+        "support": 1193
+      },
+      "neutral": {
+        "precision": 0.5668016194331984,
+        "recall": 0.3341288782816229,
+        "f1": 0.42042042042042044,
+        "support": 419
+      },
+      "positive": {
+        "precision": 0.8266773162939297,
+        "recall": 0.8668341708542714,
+        "f1": 0.8462796402289452,
+        "support": 2388
+      }
+    },
+    "confusion_matrix": [
+      [
+        864,
+        46,
+        283
+      ],
+      [
+        128,
+        140,
+        151
+      ],
+      [
+        257,
+        61,
+        2070
+      ]
+    ]
+  },
+  "fold_mean_neural": {
+    "accuracy": 0.7555,
+    "macro_f1": 0.6526623986980093
+  },
+  "fold_mean_blend": {
+    "accuracy": 0.7685000000000001,
+    "macro_f1": 0.6581491461676494
+  },
+  "per_fold": [
+    {
+      "fold": 0,
+      "accuracy_neural": 0.74,
+      "macro_f1_neural": 0.6228749172018696,
+      "accuracy_blend": 0.75375,
+      "macro_f1_blend": 0.6279096174041962,
+      "accuracy_knn": 0.7575,
+      "macro_f1_knn": 0.6226764283276012
+    },
+    {
+      "fold": 1,
+      "accuracy_neural": 0.765,
+      "macro_f1_neural": 0.6588288750756366,
+      "accuracy_blend": 0.7825,
+      "macro_f1_blend": 0.6788578032839152,
+      "accuracy_knn": 0.77875,
+      "macro_f1_knn": 0.6603759301279158
+    },
+    {
+      "fold": 2,
+      "accuracy_neural": 0.76,
+      "macro_f1_neural": 0.6668365731502188,
+      "accuracy_blend": 0.77125,
+      "macro_f1_blend": 0.6713859438683382,
+      "accuracy_knn": 0.73,
+      "macro_f1_knn": 0.6169170885325197
+    },
+    {
+      "fold": 3,
+      "accuracy_neural": 0.7475,
+      "macro_f1_neural": 0.6487875884671711,
+      "accuracy_blend": 0.75625,
+      "macro_f1_blend": 0.6424337572173671,
+      "accuracy_knn": 0.745,
+      "macro_f1_knn": 0.6196158448412281
+    },
+    {
+      "fold": 4,
+      "accuracy_neural": 0.765,
+      "macro_f1_neural": 0.6659840395951507,
+      "accuracy_blend": 0.77875,
+      "macro_f1_blend": 0.6701586090644306,
+      "accuracy_knn": 0.77125,
+      "macro_f1_knn": 0.6585361371878226
+    }
+  ],
+  "bootstrap_neural": {
+    "metric": "accuracy",
+    "point": 0.7555,
+    "ci_low": 0.74175,
+    "ci_high": 0.76875,
+    "alpha": 0.05,
+    "n_boot": 2000
+  },
+  "bootstrap_blend": {
+    "metric": "accuracy",
+    "point": 0.7685,
+    "ci_low": 0.7555,
+    "ci_high": 0.78175,
+    "alpha": 0.05,
+    "n_boot": 2000
+  },
+  "mcnemar_neural_vs_blend": {
+    "b": 63,
+    "c": 115,
+    "statistic": 0.3539325842696629,
+    "pvalue": 0.0001192199880182301,
+    "method": "exact_binomial"
+  },
+  "time": 80.0
+}

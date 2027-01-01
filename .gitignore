@@ -13,3 +13,7 @@ outputs/splits/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
+.vscode/
+.DS_Store

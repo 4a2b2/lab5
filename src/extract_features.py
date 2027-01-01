@@ -20,6 +20,7 @@ from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from src.cache_manifest import register_cache, sha256_file  # noqa: E402
 from src.data import read_test, read_train  # noqa: E402
 from src.preprocess import clean_tweet  # noqa: E402
 
@@ -115,6 +116,11 @@ def extract_image(args):
     suffix = "" if args.augment == "none" else f"_{args.augment}{args.seed}"
     out = os.path.join(CACHE, f"clip_image{suffix}.npz")
     np.savez(out, guids=np.array(guids), features=feats)
+    register_cache(
+        CACHE, f"clip_image{suffix}", out, shape=feats.shape, dtype=feats.dtype,
+        meta={"encoder": "ViT-B-32", "pretrained": "laion2b_s34b_b79k",
+              "augment": args.augment, "seed": args.seed, "n": len(guids)},
+    )
     print(f"Saved {out}: {feats.shape} in {time.time() - t0:.1f}s")
 
 
@@ -143,6 +149,8 @@ def extract_text(args):
     model.eval()
 
     feats, logits_all = [], []
+    tokens_all, masks_all = [], []
+    save_tokens = getattr(args, "save_tokens", False)
     bs = args.batch_size
     t0 = time.time()
     total_batches = (len(texts) + bs - 1) // bs
@@ -161,6 +169,17 @@ def extract_text(args):
             mask = enc["attention_mask"].unsqueeze(-1).float()
             mean = (h * mask).sum(1) / mask.sum(1).clamp(min=1e-6)
             feats.append(mean.float().numpy().astype(np.float16))
+            if save_tokens:
+                # last-layer token states, right-padded to max_length; mask 0 = pad
+                L = args.max_length
+                bsz, cur = h.shape[0], h.shape[1]
+                tok = np.zeros((bsz, L, h.shape[2]), dtype=np.float16)
+                msk = np.zeros((bsz, L), dtype=np.uint8)
+                n = min(cur, L)
+                tok[:, :n, :] = h[:, :n, :].float().numpy().astype(np.float16)
+                msk[:, :n] = enc["attention_mask"][:, :n].to(torch.uint8).numpy()
+                tokens_all.append(tok)
+                masks_all.append(msk)
         if (i // bs + 1) % args.log_every == 0:
             done = min(i + bs, len(texts))
             print(f"[text {args.tag}] {done}/{len(texts)} ({time.time() - t0:.0f}s)", flush=True)
@@ -170,11 +189,32 @@ def extract_text(args):
     os.makedirs(CACHE, exist_ok=True)
     out = os.path.join(CACHE, f"{tag}.npz")
     np.savez(out, guids=np.array(guids), features=feats)
+    register_cache(
+        CACHE, tag, out, shape=feats.shape, dtype=feats.dtype,
+        meta={"encoder": args.text_model, "clean": bool(args.clean),
+              "max_length": args.max_length, "pooling": "mean", "n": len(guids)},
+    )
     print(f"Saved {out}: {feats.shape} in {time.time() - t0:.1f}s")
     if logits_all:
         logits = np.concatenate(logits_all, axis=0)
-        np.savez(os.path.join(CACHE, f"{tag}_logits.npz"), guids=np.array(guids), logits=logits)
+        lout = os.path.join(CACHE, f"{tag}_logits.npz")
+        np.savez(lout, guids=np.array(guids), logits=logits)
+        register_cache(CACHE, f"{tag}_logits", lout, shape=logits.shape, dtype=logits.dtype,
+                       meta={"encoder": args.text_model, "clean": bool(args.clean), "n": len(guids)})
         print(f"Saved logits: {logits.shape}")
+    if tokens_all:
+        tokens = np.concatenate(tokens_all, axis=0)
+        masks = np.concatenate(masks_all, axis=0)
+        tout = os.path.join(CACHE, f"{tag}_tokens.npz")
+        np.savez(tout, guids=np.array(guids), tokens=tokens, mask=masks)
+        register_cache(
+            CACHE, f"{tag}_tokens", tout, shape=tokens.shape, dtype=tokens.dtype,
+            meta={"encoder": args.text_model, "clean": bool(args.clean),
+                  "max_length": args.max_length, "pooling": "token_sequence",
+                  "n": len(guids), "mean_pooling_file": f"{tag}.npz",
+                  "mean_pooling_sha256": sha256_file(out)},
+        )
+        print(f"Saved tokens: {tokens.shape} mask {masks.shape}")
 
 
 def main():
@@ -199,6 +239,7 @@ def main():
     pt.add_argument("--clean", action="store_true")
     pt.add_argument("--max_length", type=int, default=64)
     pt.add_argument("--keep_logits", action="store_true")
+    pt.add_argument("--save_tokens", action="store_true", help="also cache last-layer token sequences for learned pooling")
 
     args = p.parse_args()
     # Default dataset dir is project root (contains data/, train.txt, ...)

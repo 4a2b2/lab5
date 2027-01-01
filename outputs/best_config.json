@@ -1,5 +1,5 @@
 {
-  "selected_by": "validation macro-F1 (3 seeds) from tuning suite",
+  "selected_by": "validation tuning (3 seeds) + 5-fold OOF checks: fixed-epoch sweep (6 best), EMA, equal-weight diverse ensemble (clean CMA / raw-text CMA / early fusion) and kNN blend weight OOF-validated",
   "config": {
     "model": "cma",
     "text": "tweet_roberta_clean",
@@ -24,6 +24,40 @@
     "focal_gamma": 2.0,
     "grad_clip": 1.0,
     "augment": "none",
-    "mixup_alpha": 0.4
-  }
+    "mixup_alpha": 0.4,
+    "use_knn": true,
+    "knn_k": 40,
+    "knn_temperature": 0.07,
+    "knn_text_weight": 0.5,
+    "knn_weight": 0.4,
+    "ema_decay": 0.97
+  },
+  "final_epochs": 6,
+  "ensemble_members": [
+    {
+      "name": "cma_clean",
+      "model": "cma",
+      "weight": 1.0,
+      "n_models": 8,
+      "seed": 42
+    },
+    {
+      "name": "cma_raw",
+      "model": "cma",
+      "weight": 1.0,
+      "n_models": 4,
+      "seed": 42,
+      "overrides": {
+        "text": "tweet_roberta_raw"
+      }
+    },
+    {
+      "name": "early",
+      "model": "early",
+      "weight": 1.0,
+      "n_models": 4,
+      "seed": 42
+    }
+  ],
+  "ensemble_note": "Members are averaged within each group first, then groups are combined with equal weight. OOF equal-blend + kNN(w=0.40): 77.18% Acc / 65.82% Macro-F1."
 }

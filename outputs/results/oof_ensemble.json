@@ -1,0 +1,1302 @@
+{
+  "members": [
+    "clean",
+    "raw",
+    "early"
+  ],
+  "individual": {
+    "clean": {
+      "accuracy": 0.75975,
+      "macro_f1": 0.6581034004402327
+    },
+    "raw": {
+      "accuracy": 0.76475,
+      "macro_f1": 0.6615699115085697
+    },
+    "early": {
+      "accuracy": 0.75875,
+      "macro_f1": 0.6425800924746924
+    }
+  },
+  "equal_weights": {
+    "clean": 0.3333333333333333,
+    "raw": 0.3333333333333333,
+    "early": 0.3333333333333333
+  },
+  "equal_blend": {
+    "accuracy": 0.7655,
+    "macro_f1": 0.6596323366495412
+  },
+  "best_grid": {
+    "weights": {
+      "clean": 0.0,
+      "raw": 0.7,
+      "early": 0.3
+    },
+    "accuracy": 0.76625,
+    "macro_f1": 0.6630234761767414,
+    "per_fold_accuracy": [
+      0.7575,
+      0.775,
+      0.7625,
+      0.76,
+      0.77625
+    ]
+  },
+  "best_macro_f1": {
+    "weights": {
+      "clean": 0.0,
+      "raw": 0.8,
+      "early": 0.2
+    },
+    "accuracy": 0.766,
+    "macro_f1": 0.663823099461882,
+    "per_fold_accuracy": [
+      0.7575,
+      0.77875,
+      0.76,
+      0.7575,
+      0.77625
+    ]
+  },
+  "lofo_selection_accuracy": 0.7585,
+  "lofo_per_fold_choice": [
+    {
+      "clean": 0.6,
+      "raw": 0.0,
+      "early": 0.4
+    },
+    {
+      "clean": 0.3,
+      "raw": 0.1,
+      "early": 0.6
+    },
+    {
+      "clean": 0.0,
+      "raw": 0.8,
+      "early": 0.2
+    },
+    {
+      "clean": 0.1,
+      "raw": 0.2,
+      "early": 0.7
+    },
+    {
+      "clean": 0.0,
+      "raw": 0.7,
+      "early": 0.3
+    }
+  ],
+  "knn_weight_sweep_equal": [
+    {
+      "w_knn": 0.0,
+      "accuracy": 0.7655,
+      "macro_f1": 0.6596323366495412
+    },
+    {
+      "w_knn": 0.2,
+      "accuracy": 0.767,
+      "macro_f1": 0.6562239023920001
+    },
+    {
+      "w_knn": 0.3,
+      "accuracy": 0.76875,
+      "macro_f1": 0.6570082136157903
+    },
+    {
+      "w_knn": 0.35,
+      "accuracy": 0.7705,
+      "macro_f1": 0.6571607143900372
+    },
+    {
+      "w_knn": 0.4,
+      "accuracy": 0.77175,
+      "macro_f1": 0.6581993811071294
+    },
+    {
+      "w_knn": 0.45,
+      "accuracy": 0.77125,
+      "macro_f1": 0.6541124171355813
+    },
+    {
+      "w_knn": 0.5,
+      "accuracy": 0.76975,
+      "macro_f1": 0.6526878107853462
+    },
+    {
+      "w_knn": 0.55,
+      "accuracy": 0.769,
+      "macro_f1": 0.6499659158279272
+    },
+    {
+      "w_knn": 0.6,
+      "accuracy": 0.76875,
+      "macro_f1": 0.6480080948347696
+    }
+  ],
+  "equal_plus_knn_0.45": {
+    "accuracy": 0.77125,
+    "macro_f1": 0.6541124171355813
+  },
+  "best_plus_knn_0.45": {
+    "accuracy": 0.7695,
+    "macro_f1": 0.6546272431815479
+  },
+  "best_plus_knn_0.45_bootstrap": {
+    "metric": "accuracy",
+    "point": 0.7695,
+    "ci_low": 0.75675,
+    "ci_high": 0.783,
+    "alpha": 0.05,
+    "n_boot": 2000
+  },
+  "mcnemar_single_vs_ensemble": {
+    "b": 102,
+    "c": 141,
+    "statistic": 0.41975308641975306,
+    "pvalue": 0.014611525447050836,
+    "method": "exact_binomial"
+  },
+  "chosen": {
+    "weights": {
+      "clean": 1.0,
+      "raw": 1.0,
+      "early": 1.0
+    },
+    "w_knn": 0.4,
+    "neural": {
+      "accuracy": 0.7655,
+      "macro_f1": 0.6596323366495412
+    },
+    "blend": {
+      "accuracy": 0.77175,
+      "macro_f1": 0.6581993811071294
+    },
+    "bootstrap_neural": {
+      "metric": "accuracy",
+      "point": 0.7655,
+      "ci_low": 0.7525,
+      "ci_high": 0.7785,
+      "alpha": 0.05,
+      "n_boot": 2000
+    },
+    "bootstrap_blend": {
+      "metric": "accuracy",
+      "point": 0.77175,
+      "ci_low": 0.75925,
+      "ci_high": 0.785,
+      "alpha": 0.05,
+      "n_boot": 2000
+    },
+    "mcnemar_clean_vs_ensemble": {
+      "b": 54,
+      "c": 77,
+      "statistic": 0.4122137404580153,
+      "pvalue": 0.0541708003872329,
+      "method": "exact_binomial"
+    },
+    "per_fold": [
+      {
+        "fold": 0,
+        "accuracy_neural": 0.75125,
+        "macro_f1_neural": 0.6211875337213829,
+        "accuracy_blend": 0.7625,
+        "macro_f1_blend": 0.6259094845067027
+      },
+      {
+        "fold": 1,
+        "accuracy_neural": 0.7725,
+        "macro_f1_neural": 0.6685646579981426,
+        "accuracy_blend": 0.78,
+        "macro_f1_blend": 0.6675457503909387
+      },
+      {
+        "fold": 2,
+        "accuracy_neural": 0.76875,
+        "macro_f1_neural": 0.676841339362069,
+        "accuracy_blend": 0.77625,
+        "macro_f1_blend": 0.6773601975705968
+      },
+      {
+        "fold": 3,
+        "accuracy_neural": 0.75625,
+        "macro_f1_neural": 0.6509192228221807,
+        "accuracy_blend": 0.75625,
+        "macro_f1_blend": 0.6443307534216626
+      },
+      {
+        "fold": 4,
+        "accuracy_neural": 0.77875,
+        "macro_f1_neural": 0.6814726828707728,
+        "accuracy_blend": 0.78375,
+        "macro_f1_blend": 0.675310856049737
+      }
+    ],
+    "single_clean_plus_knn_accuracy": 0.76825,
+    "mcnemar_single_knn_vs_ensemble_knn": {
+      "b": 40,
+      "c": 54,
+      "statistic": 0.425531914893617,
+      "pvalue": 0.17966501480803004,
+      "method": "exact_binomial"
+    }
+  },
+  "grid": [
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.0,
+        "early": 1.0
+      },
+      "accuracy": 0.75875,
+      "macro_f1": 0.6425800924746924,
+      "per_fold_accuracy": [
+        0.7575,
+        0.765,
+        0.74875,
+        0.745,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.1,
+        "early": 0.9
+      },
+      "accuracy": 0.75975,
+      "macro_f1": 0.6449569849051867,
+      "per_fold_accuracy": [
+        0.76,
+        0.7675,
+        0.74875,
+        0.74375,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.2,
+        "early": 0.8
+      },
+      "accuracy": 0.76225,
+      "macro_f1": 0.6477864626855611,
+      "per_fold_accuracy": [
+        0.7575,
+        0.77,
+        0.76,
+        0.7425,
+        0.78125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.3,
+        "early": 0.7
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6535489571613242,
+      "per_fold_accuracy": [
+        0.755,
+        0.77125,
+        0.76625,
+        0.745,
+        0.7825
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.4,
+        "early": 0.6
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6549753926593763,
+      "per_fold_accuracy": [
+        0.755,
+        0.76875,
+        0.765,
+        0.75125,
+        0.7825
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.5,
+        "early": 0.5
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6580151557591699,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77125,
+        0.765,
+        0.75625,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.6,
+        "early": 0.4
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.6574514738406251,
+      "per_fold_accuracy": [
+        0.75125,
+        0.775,
+        0.75875,
+        0.75625,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.7,
+        "early": 0.3
+      },
+      "accuracy": 0.76625,
+      "macro_f1": 0.6630234761767414,
+      "per_fold_accuracy": [
+        0.7575,
+        0.775,
+        0.7625,
+        0.76,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.8,
+        "early": 0.2
+      },
+      "accuracy": 0.766,
+      "macro_f1": 0.663823099461882,
+      "per_fold_accuracy": [
+        0.7575,
+        0.77875,
+        0.76,
+        0.7575,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 0.9,
+        "early": 0.1
+      },
+      "accuracy": 0.76575,
+      "macro_f1": 0.6628425809174313,
+      "per_fold_accuracy": [
+        0.755,
+        0.775,
+        0.76125,
+        0.76,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.0,
+        "raw": 1.0,
+        "early": 0.0
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6615699115085697,
+      "per_fold_accuracy": [
+        0.7525,
+        0.7725,
+        0.76,
+        0.7625,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.0,
+        "early": 0.9
+      },
+      "accuracy": 0.76075,
+      "macro_f1": 0.6452413601349772,
+      "per_fold_accuracy": [
+        0.76,
+        0.7675,
+        0.75125,
+        0.745,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.1,
+        "early": 0.8
+      },
+      "accuracy": 0.7625,
+      "macro_f1": 0.6490256813185101,
+      "per_fold_accuracy": [
+        0.76,
+        0.77125,
+        0.75875,
+        0.7425,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.2,
+        "early": 0.7
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6527422505088416,
+      "per_fold_accuracy": [
+        0.7575,
+        0.77125,
+        0.76875,
+        0.74625,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.3,
+        "early": 0.6
+      },
+      "accuracy": 0.763,
+      "macro_f1": 0.6530753122040606,
+      "per_fold_accuracy": [
+        0.7525,
+        0.76625,
+        0.76625,
+        0.7475,
+        0.7825
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.4,
+        "early": 0.5
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6571643281107934,
+      "per_fold_accuracy": [
+        0.75125,
+        0.77,
+        0.76625,
+        0.75125,
+        0.78125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.5,
+        "early": 0.4
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6580202612664426,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77375,
+        0.765,
+        0.75375,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.6,
+        "early": 0.3
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6603428757786914,
+      "per_fold_accuracy": [
+        0.75625,
+        0.77625,
+        0.75875,
+        0.75625,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.7,
+        "early": 0.2
+      },
+      "accuracy": 0.76525,
+      "macro_f1": 0.6633682326800439,
+      "per_fold_accuracy": [
+        0.75375,
+        0.7775,
+        0.76125,
+        0.7575,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.8,
+        "early": 0.1
+      },
+      "accuracy": 0.7655,
+      "macro_f1": 0.663663809089046,
+      "per_fold_accuracy": [
+        0.755,
+        0.775,
+        0.76125,
+        0.76,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.1,
+        "raw": 0.9,
+        "early": 0.0
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6608383811486679,
+      "per_fold_accuracy": [
+        0.75375,
+        0.77,
+        0.76,
+        0.7625,
+        0.77375
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.0,
+        "early": 0.8
+      },
+      "accuracy": 0.76225,
+      "macro_f1": 0.6478856613549282,
+      "per_fold_accuracy": [
+        0.75875,
+        0.77125,
+        0.75625,
+        0.74625,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.1,
+        "early": 0.7
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.6519208834248036,
+      "per_fold_accuracy": [
+        0.75125,
+        0.77125,
+        0.7675,
+        0.7475,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.2,
+        "early": 0.6
+      },
+      "accuracy": 0.7655,
+      "macro_f1": 0.6555576548288417,
+      "per_fold_accuracy": [
+        0.75375,
+        0.77,
+        0.77125,
+        0.7525,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.3,
+        "early": 0.5
+      },
+      "accuracy": 0.76425,
+      "macro_f1": 0.6539437303788995,
+      "per_fold_accuracy": [
+        0.74875,
+        0.77,
+        0.76875,
+        0.75,
+        0.78375
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.4,
+        "early": 0.4
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6586575439085488,
+      "per_fold_accuracy": [
+        0.75125,
+        0.7725,
+        0.7675,
+        0.755,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.5,
+        "early": 0.3
+      },
+      "accuracy": 0.76425,
+      "macro_f1": 0.6584389971129321,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77625,
+        0.76375,
+        0.75375,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.6,
+        "early": 0.2
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6605869826903495,
+      "per_fold_accuracy": [
+        0.75375,
+        0.77875,
+        0.7575,
+        0.755,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.7,
+        "early": 0.1
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.661871579461839,
+      "per_fold_accuracy": [
+        0.75375,
+        0.77625,
+        0.76125,
+        0.75625,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.2,
+        "raw": 0.8,
+        "early": 0.0
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6620540436931907,
+      "per_fold_accuracy": [
+        0.7575,
+        0.76875,
+        0.76375,
+        0.76125,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.0,
+        "early": 0.7
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.6523236765606925,
+      "per_fold_accuracy": [
+        0.75125,
+        0.7725,
+        0.76125,
+        0.7525,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.1,
+        "early": 0.6
+      },
+      "accuracy": 0.76575,
+      "macro_f1": 0.6558774995584551,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77,
+        0.7725,
+        0.75375,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.2,
+        "early": 0.5
+      },
+      "accuracy": 0.76425,
+      "macro_f1": 0.6537571363597147,
+      "per_fold_accuracy": [
+        0.7475,
+        0.77,
+        0.7725,
+        0.75,
+        0.78125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.3,
+        "early": 0.4
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6577491893199464,
+      "per_fold_accuracy": [
+        0.75,
+        0.7725,
+        0.77,
+        0.7525,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.4,
+        "early": 0.3
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6596107814060312,
+      "per_fold_accuracy": [
+        0.74875,
+        0.7725,
+        0.77,
+        0.75375,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.5,
+        "early": 0.2
+      },
+      "accuracy": 0.7635,
+      "macro_f1": 0.6599564433711337,
+      "per_fold_accuracy": [
+        0.75125,
+        0.775,
+        0.76,
+        0.755,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.6,
+        "early": 0.1
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6605473214774157,
+      "per_fold_accuracy": [
+        0.7525,
+        0.7725,
+        0.76125,
+        0.7575,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.3,
+        "raw": 0.7,
+        "early": 0.0
+      },
+      "accuracy": 0.763,
+      "macro_f1": 0.6602704968306364,
+      "per_fold_accuracy": [
+        0.75125,
+        0.77125,
+        0.76125,
+        0.75875,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.0,
+        "early": 0.6
+      },
+      "accuracy": 0.76475,
+      "macro_f1": 0.6557655059360532,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77,
+        0.77125,
+        0.7525,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.1,
+        "early": 0.5
+      },
+      "accuracy": 0.76275,
+      "macro_f1": 0.6544956458866368,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76625,
+        0.7725,
+        0.74875,
+        0.78
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.2,
+        "early": 0.4
+      },
+      "accuracy": 0.7645,
+      "macro_f1": 0.6573980350798548,
+      "per_fold_accuracy": [
+        0.74625,
+        0.77125,
+        0.7725,
+        0.75,
+        0.7825
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.3,
+        "early": 0.3
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.6583595443627231,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76875,
+        0.77125,
+        0.7525,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.4,
+        "early": 0.2
+      },
+      "accuracy": 0.763,
+      "macro_f1": 0.660144059339348,
+      "per_fold_accuracy": [
+        0.74875,
+        0.7725,
+        0.76,
+        0.75625,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.5,
+        "early": 0.1
+      },
+      "accuracy": 0.763,
+      "macro_f1": 0.6576515673997498,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77125,
+        0.7575,
+        0.75625,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.4,
+        "raw": 0.6,
+        "early": 0.0
+      },
+      "accuracy": 0.7635,
+      "macro_f1": 0.6592608464316249,
+      "per_fold_accuracy": [
+        0.7525,
+        0.77,
+        0.75875,
+        0.76,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.0,
+        "early": 0.5
+      },
+      "accuracy": 0.76125,
+      "macro_f1": 0.653135780747207,
+      "per_fold_accuracy": [
+        0.74375,
+        0.7675,
+        0.77,
+        0.74875,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.1,
+        "early": 0.4
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6578902644369351,
+      "per_fold_accuracy": [
+        0.74625,
+        0.77375,
+        0.77,
+        0.74875,
+        0.78125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.2,
+        "early": 0.3
+      },
+      "accuracy": 0.76275,
+      "macro_f1": 0.6579314060226924,
+      "per_fold_accuracy": [
+        0.74375,
+        0.77125,
+        0.7725,
+        0.74875,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.3,
+        "early": 0.2
+      },
+      "accuracy": 0.764,
+      "macro_f1": 0.6621723006359623,
+      "per_fold_accuracy": [
+        0.74875,
+        0.77375,
+        0.7675,
+        0.7525,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.4,
+        "early": 0.1
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.660148810420382,
+      "per_fold_accuracy": [
+        0.75,
+        0.7675,
+        0.7625,
+        0.76,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.5,
+        "raw": 0.5,
+        "early": 0.0
+      },
+      "accuracy": 0.76225,
+      "macro_f1": 0.6571713201829462,
+      "per_fold_accuracy": [
+        0.75125,
+        0.76625,
+        0.75875,
+        0.75875,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.6,
+        "raw": 0.0,
+        "early": 0.4
+      },
+      "accuracy": 0.7635,
+      "macro_f1": 0.6573231712229407,
+      "per_fold_accuracy": [
+        0.74,
+        0.77625,
+        0.7675,
+        0.7525,
+        0.78125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.6,
+        "raw": 0.1,
+        "early": 0.3
+      },
+      "accuracy": 0.76225,
+      "macro_f1": 0.6582003658979363,
+      "per_fold_accuracy": [
+        0.74125,
+        0.77375,
+        0.7675,
+        0.75125,
+        0.7775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.6,
+        "raw": 0.2,
+        "early": 0.2
+      },
+      "accuracy": 0.76375,
+      "macro_f1": 0.6623206731775366,
+      "per_fold_accuracy": [
+        0.7475,
+        0.77375,
+        0.77,
+        0.7525,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.6,
+        "raw": 0.3,
+        "early": 0.1
+      },
+      "accuracy": 0.762,
+      "macro_f1": 0.6608727263310311,
+      "per_fold_accuracy": [
+        0.7475,
+        0.7675,
+        0.7625,
+        0.76,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.6,
+        "raw": 0.4,
+        "early": 0.0
+      },
+      "accuracy": 0.76325,
+      "macro_f1": 0.6588486449133183,
+      "per_fold_accuracy": [
+        0.75,
+        0.76875,
+        0.7625,
+        0.76,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.7,
+        "raw": 0.0,
+        "early": 0.3
+      },
+      "accuracy": 0.76375,
+      "macro_f1": 0.6606132800605079,
+      "per_fold_accuracy": [
+        0.745,
+        0.77875,
+        0.76625,
+        0.75,
+        0.77875
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.7,
+        "raw": 0.1,
+        "early": 0.2
+      },
+      "accuracy": 0.763,
+      "macro_f1": 0.6623007143605378,
+      "per_fold_accuracy": [
+        0.74875,
+        0.7725,
+        0.76875,
+        0.7525,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.7,
+        "raw": 0.2,
+        "early": 0.1
+      },
+      "accuracy": 0.76075,
+      "macro_f1": 0.6594291750527727,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76875,
+        0.76,
+        0.75625,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.7,
+        "raw": 0.3,
+        "early": 0.0
+      },
+      "accuracy": 0.76125,
+      "macro_f1": 0.6588023958430942,
+      "per_fold_accuracy": [
+        0.74375,
+        0.7675,
+        0.76,
+        0.7625,
+        0.7725
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.8,
+        "raw": 0.0,
+        "early": 0.2
+      },
+      "accuracy": 0.762,
+      "macro_f1": 0.6600441023816387,
+      "per_fold_accuracy": [
+        0.74625,
+        0.77125,
+        0.765,
+        0.7525,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.8,
+        "raw": 0.1,
+        "early": 0.1
+      },
+      "accuracy": 0.76125,
+      "macro_f1": 0.6596618749794542,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76875,
+        0.76375,
+        0.75375,
+        0.77375
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.8,
+        "raw": 0.2,
+        "early": 0.0
+      },
+      "accuracy": 0.76025,
+      "macro_f1": 0.6583424937404846,
+      "per_fold_accuracy": [
+        0.745,
+        0.765,
+        0.7625,
+        0.7575,
+        0.77125
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.9,
+        "raw": 0.0,
+        "early": 0.1
+      },
+      "accuracy": 0.7615,
+      "macro_f1": 0.6598295069872094,
+      "per_fold_accuracy": [
+        0.7475,
+        0.77,
+        0.7625,
+        0.75125,
+        0.77625
+      ]
+    },
+    {
+      "weights": {
+        "clean": 0.9,
+        "raw": 0.1,
+        "early": 0.0
+      },
+      "accuracy": 0.75975,
+      "macro_f1": 0.657809166796516,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76375,
+        0.76125,
+        0.7525,
+        0.775
+      ]
+    },
+    {
+      "weights": {
+        "clean": 1.0,
+        "raw": 0.0,
+        "early": 0.0
+      },
+      "accuracy": 0.75975,
+      "macro_f1": 0.6581034004402327,
+      "per_fold_accuracy": [
+        0.74625,
+        0.76625,
+        0.75875,
+        0.7525,
+        0.775
+      ]
+    }
+  ]
+}
