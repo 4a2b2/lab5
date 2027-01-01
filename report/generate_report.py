@@ -19,7 +19,7 @@ OUT_PDF = os.path.join(ROOT, "report", "report.pdf")
 
 # 报告第一页展示的 GitHub 仓库地址（也可用环境变量 GITHUB_URL 覆盖）
 GITHUB_URL = os.environ.get("GITHUB_URL", "https://github.com/4a2b2/lab5")
-STUDENT = os.environ.get("STUDENT_INFO", "学号：__________　姓名：__________")
+STUDENT = os.environ.get("STUDENT_INFO", "学号：10242140474　姓名：乔奕博")
 DATE = os.environ.get("REPORT_DATE", time.strftime("%Y-%m-%d"))
 
 
