@@ -350,6 +350,10 @@ def main():
             "aug_flip": "训练期加入水平翻转图像特征",
             "aug_crop": "训练期加入随机裁剪图像特征",
             "aug_jitter": "训练期加入亮度/色彩抖动特征",
+            "polar_two_stage": "两阶段分层分类（neutral vs 非 neutral + 正负极性）",
+            "polar_aux01": "多任务极性辅助头（λ=0.1）",
+            "polar_aux03": "多任务极性辅助头（λ=0.3）",
+            "polar_aux05": "多任务极性辅助头（λ=0.5）",
         }
         rows = ""
         for k, lbl in label_map.items():
@@ -609,6 +613,154 @@ def main():
             f"基线为神经 {bn['accuracy']*100:.2f}% / {bn['macro_f1']*100:.2f}%、+kNN {bb['accuracy']*100:.2f}% / {bb['macro_f1']*100:.2f}%。"
             + tok_note +
             "SCE/GCE 与重复冲突清洗在 OOF 上同样未带来稳定收益，均不纳入最终模型。</p>"
+        )
+    # --- neutral / polarity specialised modelling (two-stage & aux polarity) ---
+    polar_specs = [
+        ("oof_opt_polar_two_stage", "两阶段分层分类（neutral vs 非 neutral → 正/负极性）"),
+        ("oof_opt_polar_aux01", "多任务极性辅助头（λ=0.1）"),
+        ("oof_opt_polar_aux03", "多任务极性辅助头（λ=0.3）"),
+        ("oof_opt_polar_aux05", "多任务极性辅助头（λ=0.5）"),
+    ]
+    polar_present = [(k, lbl) for k, lbl in polar_specs if exists(k)]
+    if exists("oof_opt_knn_raw_w04") and polar_present:
+        base_d = load("oof_opt_knn_raw_w04")
+        base_nn = base_d["overall_neural"]
+        base_b = base_d["overall"]
+
+        def _polar_cells(met, bmet=None):
+            pc = met["per_class"]
+            f1s = "/".join(f"{pc[c]['f1'] * 100:.1f}" for c in ["negative", "neutral", "positive"])
+            neu_r = pc["neutral"]["recall"] * 100
+            neu_f1 = pc["neutral"]["f1"] * 100
+            if bmet is None:
+                delta = "—"
+            else:
+                delta = (
+                    f"Acc {(met['accuracy'] - bmet['accuracy']) * 100:+.2f} / "
+                    f"Macro-F1 {(met['macro_f1'] - bmet['macro_f1']) * 100:+.2f}"
+                )
+            return f1s, neu_r, neu_f1, delta
+
+        rows_a = ""
+        for idx, (side_lbl, met) in enumerate([("神经", base_nn), ("+kNN", base_b)]):
+            f1s, neu_r, neu_f1, _ = _polar_cells(met)
+            if idx == 0:
+                rows_a += f'<tr><td rowspan="2">基线：原始嵌入 kNN（w=0.40）</td><td>{side_lbl}</td>'
+            else:
+                rows_a += f'<tr><td>{side_lbl}</td>'
+            rows_a += (
+                f"<td>{met['accuracy'] * 100:.2f}</td><td>{met['macro_f1'] * 100:.2f}</td>"
+                f"<td>{f1s}</td><td>{neu_r:.1f} / {neu_f1:.1f}</td><td>—</td></tr>"
+            )
+
+        rows_b_cmp = ""
+        p_neural, p_blend = [], []
+        for key, lbl in polar_present:
+            d = load(key)
+            for idx, (side_lbl, met) in enumerate([("神经", d["overall_neural"]), ("+kNN", d["overall"])]):
+                f1s, neu_r, neu_f1, delta = _polar_cells(met, base_nn if idx == 0 else base_b)
+                if idx == 0:
+                    rows_a += f'<tr><td rowspan="2">{lbl}</td><td>{side_lbl}</td>'
+                else:
+                    rows_a += f'<tr><td>{side_lbl}</td>'
+                rows_a += (
+                    f"<td>{met['accuracy'] * 100:.2f}</td><td>{met['macro_f1'] * 100:.2f}</td>"
+                    f"<td>{f1s}</td><td>{neu_r:.1f} / {neu_f1:.1f}</td><td>{delta}</td></tr>"
+                )
+            vb = d.get("vs_baseline", {})
+            n = vb.get("neural", {})
+            b = vb.get("blend", {})
+            if n and b:
+                dn, db = n["delta"], b["delta"]
+                ci_a = b["bootstrap_candidate_accuracy"]
+                ci_f = b["bootstrap_candidate_macro_f1"]
+                mn = n["mcnemar_vs_baseline"]
+                mb = b["mcnemar_vs_baseline"]
+                p_neural.append(mn["pvalue"])
+                p_blend.append(mb["pvalue"])
+                rows_b_cmp += (
+                    f"<tr><td>{lbl}</td>"
+                    f"<td>{dn['accuracy'] * 100:+.2f} / {db['accuracy'] * 100:+.2f}</td>"
+                    f"<td>{dn['macro_f1'] * 100:+.2f} / {db['macro_f1'] * 100:+.2f}</td>"
+                    f"<td>{dn['neutral_recall'] * 100:+.2f} / {db['neutral_recall'] * 100:+.2f}</td>"
+                    f"<td>[{ci_a['ci_low'] * 100:.1f}, {ci_a['ci_high'] * 100:.1f}] / "
+                    f"[{ci_f['ci_low'] * 100:.1f}, {ci_f['ci_high'] * 100:.1f}]</td>"
+                    f"<td>神经 {mn['b']}/{mn['c']}, p={mn['pvalue']:.3f}；"
+                    f"+kNN {mb['b']}/{mb['c']}, p={mb['pvalue']:.3f}</td></tr>"
+                )
+
+        both_better = []
+        best_cmp = None
+        for key, lbl in polar_present:
+            b = load(key).get("vs_baseline", {}).get("blend", {})
+            if not b:
+                continue
+            da, df = b["delta"]["accuracy"], b["delta"]["macro_f1"]
+            if best_cmp is None or da > best_cmp[0]:
+                best_cmp = (da, df, lbl)
+            if da > 0 and df > 0 and b["delta"]["neutral_recall"] > 0:
+                both_better.append(lbl)
+        all_p = p_neural + p_blend
+        if both_better:
+            concl_p = (
+                f"其中 {'、'.join(both_better)} 在 +kNN 口径下 Acc、Macro-F1 与 neutral 召回均高于基线，"
+                "仍需结合 McNemar 显著性进一步评估。"
+            )
+        elif best_cmp is not None:
+            min_p = min(all_p) if all_p else 1.0
+            sig_txt = (
+                "神经与 +kNN 两口径的 McNemar 检验均不显著（p ≥ 0.05）"
+                if min_p >= 0.05 else f"最小 McNemar p={min_p:.3f}"
+            )
+            concl_p = (
+                f"所有候选在 +kNN 口径下均未同时超过基线的 Acc 与 Macro-F1（相对基线 Acc/Macro-F1 最佳变化为 "
+                f"{best_cmp[0] * 100:+.2f} / {best_cmp[1] * 100:+.2f}pp，来自{best_cmp[2]}），且 neutral 召回未提升；"
+                f"{sig_txt}，因此均未采用，部署配置保持不变。"
+            )
+        else:
+            concl_p = "候选结果缺少与基线的配对对比字段，未采用。"
+
+        scr_base_txt = ""
+        if "baseline" in scr:
+            scr_base_txt = (
+                f"；同表基线为 {scr['baseline']['acc_mean'] * 100:.1f}% / "
+                f"{scr['baseline']['f1_mean'] * 100:.1f}%"
+            )
+        scr_new = [
+            (lbl, scr[k]) for k, lbl in [
+                ("polar_two_stage", "两阶段分层分类"),
+                ("polar_aux01", "极性辅助 λ=0.1"),
+                ("polar_aux03", "极性辅助 λ=0.3"),
+                ("polar_aux05", "极性辅助 λ=0.5"),
+            ] if k in scr
+        ]
+        screen_sentence = ""
+        if scr_new:
+            accs = [r["acc_mean"] * 100 for _, r in scr_new]
+            f1s_s = [r["f1_mean"] * 100 for _, r in scr_new]
+            best_s = max(scr_new, key=lambda kv: (kv[1]["f1_mean"], kv[1]["acc_mean"]))
+            screen_sentence = (
+                f"验证集 2 种子筛选中，四种新候选的 Acc 为 {min(accs):.1f}%–{max(accs):.1f}%、"
+                f"Macro-F1 为 {min(f1s_s):.1f}%–{max(f1s_s):.1f}%（Macro-F1 最高为 {best_s[0]} "
+                f"{best_s[1]['f1_mean'] * 100:.1f}%）{scr_base_txt}。"
+            )
+        opt_section += (
+            "<p><b>面向 neutral 与正负极性翻转的专门建模（验证集 2 种子筛选 + 固定 6 epoch、2 种子 5 折 OOF 复核）：</b>"
+            "针对 neutral 低召回与正负极性翻转，我们在同一固定划分与不触碰验证折的 5 折 OOF 协议下实现并验证两类专门建模："
+            "① <b>两阶段分层分类</b>：将分类头拆为 neutral vs 非 neutral 与 negative vs positive 两个二分类头，"
+            "输出概率按 p(neg)=p(非neutral)·p(neg|非neutral)、p(neutral)、p(pos)=p(非neutral)·p(pos|非neutral) 组合，"
+            "再与 kNN 后验按 w=0.40 混合；② <b>多任务极性辅助监督</b>：在 CMA-Fusion 主三分类头外增加指向共享主干的 "
+            "positive vs negative 二分类辅助头（仅非 neutral 样本计算），总损失为 CE + λ·aux_CE，λ∈{0.1, 0.3, 0.5}。"
+            "所有新开关默认关闭，原模型行为与历史检查点保持兼容。" + screen_sentence +
+            "表 1 给出神经分支与 +kNN 混合的 OOF 整体指标、各类 F1 与 neutral 指标，表 2 给出相对固定基线的配对变化、"
+            "bootstrap 95% 置信区间与 McNemar 检验（同一 5 折划分、固定 6 epoch、种子 42/43、kNN 索引仅用训练折）。"
+            "<table><tr><th>候选</th><th>分支</th><th>OOF Acc (%)</th><th>OOF Macro-F1 (%)</th>"
+            "<th>各类 F1 neg/neu/pos (%)</th><th>neutral Recall / F1 (%)</th>"
+            "<th>相对基线 ΔAcc / ΔMacro-F1 (pp)</th></tr>" + rows_a + "</table>"
+            "<table><tr><th>候选（相对基线）</th><th>ΔAcc 神经 / +kNN (pp)</th><th>ΔMacro-F1 神经 / +kNN (pp)</th>"
+            "<th>Δneutral Recall 神经 / +kNN (pp)</th><th>候选 +kNN 95% CI Acc / Macro-F1 (%)</th>"
+            "<th>McNemar vs 基线（b/c, p）</th></tr>" + rows_b_cmp + "</table>"
+            "<p>" + concl_p + "</p>"
         )
     if opt_section:
         opt_section = opt_section.replace("<h3>4.6", "<h3>4.6", 1)

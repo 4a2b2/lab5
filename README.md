@@ -22,6 +22,7 @@
 | 最终集成 | 三类成员等权平均：清洗文本 CMA-Fusion×8、原始文本 CMA-Fusion×4、早期融合×4（共 16 个模型）；各成员先按种子平均，再等权融合 |
 | 检索分支 | **加权 kNN 后验混合**：文本/图像特征各自 L2 归一化后按 0.5/0.5 计算余弦相似度，取 k=40 近邻并按 `softmax(sim/0.07)` 加权投票；最终概率 `p = 0.6·p_ensemble + 0.4·p_kNN`（w 由 OOF 平台确定）。另在 OOF 上对比了 CMA 隐藏层特征检索与 Fisher-LDA 监督度量检索，均未超过原始嵌入检索 |
 | 对比模型 | 仅文本、仅图像、早期融合（拼接）、晚期融合（logits 平均）、GMU 门控融合、CMA-Fusion |
+| Neutral / 极性专门建模 | 默认关闭、未纳入部署的可选实现：① 两阶段分层分类（neutral vs 非 neutral 与 positive vs negative 两个二分类头，概率按 `p(neg)=p(非neutral)·p(neg|非neutral)`、`p(neutral)`、`p(pos)=p(非neutral)·p(pos|非neutral)` 组合，`model="cma_hier"` / `two_stage=True`）；② 多任务极性辅助头（共享主干的 positive vs negative 二分类头，仅非 neutral 样本计算，总损失 `CE + λ·aux_CE`，`aux_polarity=True`、`aux_polarity_weight=λ`，λ∈{0.1,0.3,0.5}）。验证集 2 种子筛选与固定 6 epoch、2 种子 5 折 OOF 复核均未超过基线，故保持原部署配置 |
 | 更严格评估 | 嵌套早停 OOF（内层验证选 epoch，外层验证折完全不参与选模）、bootstrap 95% CI、McNemar 检验、kNN 超参 OOF 网格与 leave-one-fold-out 保守估计、内层验证拟合的模型级温度校准（NLL/ECE 与混合结果，OOF 上对准确率无增益，未采用） |
 
 ## 2. 环境依赖
@@ -60,14 +61,15 @@ src/
 ├── data.py              # 数据读取、标签映射、分层划分
 ├── extract_features.py  # 冻结编码器特征抽取与缓存（CLIP 原图/翻转/裁剪/抖动、RoBERTa 均值特征/zero-shot logits/token 序列；自动登记 manifest）
 ├── cache_manifest.py    # 特征缓存 manifest：sha256 校验、shape、抽取配置与版本记录（--backfill_meta 补齐历史元信息）
-├── models.py            # 单模态、Early/Late Fusion、GMU、CMA-Fusion（主模型）、TokenAttentionPooling
+├── models.py            # 单模态、Early/Late Fusion、GMU、CMA-Fusion（主模型）、TokenAttentionPooling、两阶段分层与极性辅助头（默认关闭）
 ├── retrieval.py         # 加权 kNN 检索后验、隐藏特征/LDA 度量检索、概率混合、温度缩放与校准
 ├── noise.py             # 重复文本冲突统计、训练折标签清洗、低置信筛查
 ├── stats.py             # bootstrap 置信区间、McNemar 检验
-├── train.py             # 训练循环、损失（CE / 加权 CE / Focal / SCE / GCE / Bootstrapping / Mixup）、EMA / SWA、评估指标
+├── train.py             # 训练循环、损失（CE / 加权 CE / Focal / SCE / GCE / Bootstrapping / Mixup / 多任务极性辅助）、EMA / SWA、评估指标
 ├── run_experiments.py   # 主对比 / 超参数搜索 / 消融 / 验证集集成 / 5 折 OOF 统一入口
 ├── run_optimizations.py # 优化方向实验：固定轮数扫描、任意配置 OOF、嵌套早停
 ├── run_extra_optimizations.py # 补充实验：Bootstrapping/增广筛选、隐藏特征/LDA 检索 OOF、温度校准 OOF
+├── run_polarity_optimizations.py # neutral/极性专门建模 OOF 复核与基线配对对比（bootstrap CI、McNemar、neutral 指标、错误分布）
 ├── knn_grid.py          # kNN 超参 OOF 网格与 leave-one-fold-out 选参估计
 ├── ensemble_oof.py      # 多成员 OOF 集成权重搜索与最终集成产物
 ├── train_final.py       # 依据 best_config.json 训练最终多成员集成，保存模型权重
@@ -76,7 +78,7 @@ src/
 └── make_figures.py      # 生成报告图表
 
 tests/
-└── test_pipeline.py     # kNN/隐藏特征与 LDA 检索/混合/温度缩放/清洗/缓存校验/模型/损失(含 Bootstrapping)/训练冒烟(含 EMA、SWA)/预测格式 单元测试
+└── test_pipeline.py     # kNN/隐藏特征与 LDA 检索/混合/温度缩放/清洗/缓存校验/模型(含两阶段与极性辅助)/损失(含多任务)/训练冒烟(含 EMA、SWA、专门建模)/预测格式 单元测试
 
 outputs/
 ├── cache/               # 特征缓存（.npz/.json）与 manifest.json 校验清单（可重新生成，不提交 git）
@@ -137,6 +139,15 @@ python -m src.run_extra_optimizations confident --fixed_epochs 6 --seeds 42,43 -
 python -m src.ensemble_oof --members "clean=outputs/results/oof_opt_ema_probs.npz,raw=outputs/results/oof_opt_ema_raw_probs.npz,early=outputs/results/oof_opt_ema_early_probs.npz" \
   --knn_from clean --weights "clean=1,raw=1,early=1" --w_knn 0.40 --save_final oof_final
 python -m src.knn_grid --probs outputs/results/oof_final_probs.npz --out outputs/results/knn_grid_oof.json
+# neutral 与正负极性翻转专门建模：验证集 2 种子筛选 + 固定 6 epoch、2 种子 5 折 OOF 复核
+python -m src.run_extra_optimizations screen --name polar_aux03 --overrides '{"model": "cma", "aux_polarity": true, "aux_polarity_weight": 0.3}'
+python -m src.run_extra_optimizations screen --name polar_aux01 --overrides '{"model": "cma", "aux_polarity": true, "aux_polarity_weight": 0.1}'
+python -m src.run_extra_optimizations screen --name polar_aux05 --overrides '{"model": "cma", "aux_polarity": true, "aux_polarity_weight": 0.5}'
+python -m src.run_extra_optimizations screen --name polar_two_stage --overrides '{"model": "cma_hier"}'
+python -m src.run_polarity_optimizations oof --name opt_polar_two_stage --overrides '{"model": "cma_hier"}' --fixed_epochs 6 --seeds 42,43
+python -m src.run_polarity_optimizations oof --name opt_polar_aux01 --overrides '{"aux_polarity": true, "aux_polarity_weight": 0.1}' --fixed_epochs 6 --seeds 42,43
+python -m src.run_polarity_optimizations oof --name opt_polar_aux03 --overrides '{"aux_polarity": true, "aux_polarity_weight": 0.3}' --fixed_epochs 6 --seeds 42,43
+python -m src.run_polarity_optimizations oof --name opt_polar_aux05 --overrides '{"aux_polarity": true, "aux_polarity_weight": 0.5}' --fixed_epochs 6 --seeds 42,43
 
 # 5) 最终配置验证（验证集上的 16 模型集成 + kNN，产物供 analyze 复用）
 python -m src.run_experiments --suite final --seeds 42,43,44,45,46 --threads 8
@@ -189,6 +200,9 @@ python -m pytest tests -q
   - kNN 检索空间升级：CMA 隐藏层特征 kNN 单独 Accuracy 76.0%（高于原始嵌入 kNN 的 75.5%），但与同源神经分支混合后仅 75.70% / 65.52%（基线 76.83% / 65.89%）；Fisher-LDA 监督度量投影 kNN 单独 74.5%、混合 75.50% / 65.21%；两者平均 75.67% / 65.31%；均未超过基线，保持原始嵌入检索空间。
   - 模型级温度校准：每折在训练折内部 8:2 拟合温度 T（范围 1.00–1.06，均值 1.03），神经分支 NLL 0.581→0.581、ECE 0.031→0.029，与 kNN 混合后 76.83% / 65.84%（未校准 76.83% / 65.89%），无准确率增益，未引入。
   - Confident learning / 低置信筛查（嵌套 OOF：外层训练折内部再划 4 折 OOF 概率决定清洗，阈值 0.5；kNN 索引同步清洗）：不清洗基线 76.83% / 65.89%；高置信冲突重复样本删除（每折约 15 条）76.60% / 65.59%，按多数重标（每折约 12 条）76.60% / 65.67%，全局低置信删除（每折约 880 条，p_true<0.5）76.17% / 64.10%，均未超过基线，不执行 confident learning 清洗。
+  - neutral 与正负极性翻转专门建模（均默认关闭，未采用；基线神经 75.98% / 65.81%、+kNN 76.83% / 65.89%，基线 neutral Recall/F1：神经 38.2% / 43.9%、+kNN 33.9% / 42.5%）：
+    - 验证集 2 种子筛选（基线 75.97% / 66.67%）：两阶段分层 74.97% / 66.38%，极性辅助 λ=0.1 为 75.34% / 66.20%、λ=0.3 为 75.16% / 66.47%、λ=0.5 为 75.34% / 67.14%（Acc 均低于基线，仅 λ=0.5 的 Macro-F1 略高）。
+    - OOF 复核（固定 6 epoch、2 种子、5 折，+kNN w=0.40）：两阶段分层神经 75.92% / 65.53%（neutral R/F1 37.5% / 43.3%）、+kNN 76.75% / 65.77%（33.2% / 42.4%；相对基线 −0.08 / −0.13pp，McNemar b/c=74/77，p=0.871）；极性辅助 λ=0.1 神经 76.42% / 66.27%（38.9% / 44.5%）、+kNN 76.90% / 65.85%（33.4% / 42.1%；+0.08 / −0.05pp，p=0.859）；λ=0.3 神经 76.32% / 66.05%（37.9% / 44.0%）、+kNN 76.80% / 65.54%（32.5% / 41.3%；−0.02 / −0.36pp，p=1.000）；λ=0.5 神经 76.32% / 65.97%（37.5% / 43.7%）、+kNN 76.95% / 65.65%（32.2% / 41.5%；+0.12 / −0.24pp，p=0.734）。神经分支个别候选 Acc/Macro-F1 略有提升，但与 kNN 混合后均未同时提升 Acc 与 Macro-F1、neutral 召回均下降，且 McNemar 均不显著（p≥0.19），故保持现有部署配置。
 - 最终 16 模型集成 + kNN 在全部 4000 条训练数据上训练/建索引，测试集 511 条预测分布：positive 320（62.6%）、negative 160（31.3%）、neutral 31（6.1%）；kNN 混合改变了 28 条测试样本的预测，分布与训练集先验接近。
 
 ## 7. 参考仓库与论文

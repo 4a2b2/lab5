@@ -18,9 +18,10 @@ if ROOT not in sys.path:
 
 from src.cache_manifest import register_cache, verify_cache  # noqa: E402
 from src.data import ID2LABEL, LABELS  # noqa: E402
-from src.models import build_model  # noqa: E402
+from src.models import build_model, compose_two_stage_probs  # noqa: E402
 from src.noise import clean_train_fold, confident_learning_filter, duplicate_stats  # noqa: E402
 from src.predict import write_predictions  # noqa: E402
+from src.run_polarity_optimizations import error_profile  # noqa: E402
 from src.retrieval import (  # noqa: E402
     apply_temperature,
     blend_probs,
@@ -313,6 +314,103 @@ def test_write_predictions_format(tmp_path):
     assert [r["guid"] for r in rows] == guids
     assert [r["tag"] for r in rows] == [ID2LABEL[0], ID2LABEL[2], ID2LABEL[1]]
     assert all(r["tag"] in LABELS for r in rows)
+
+
+def test_compose_two_stage_probs_factorisation():
+    s1 = torch.tensor([[0.0, 0.0], [10.0, 0.0], [-10.0, 0.0]])  # [non-neutral, neutral]
+    s2 = torch.tensor([[0.0, 0.0], [10.0, 0.0], [-10.0, 0.0]])  # [negative, positive]
+    logp, probs = compose_two_stage_probs(s1, s2)
+    assert probs.shape == (3, 3)
+    assert torch.allclose(probs.sum(dim=-1), torch.ones(3), atol=1e-5)
+    assert torch.allclose(logp, probs.clamp_min(1e-12).log(), atol=1e-6)
+    # equal stage-1 split * equal polarity -> negative 0.25, neutral 0.5, positive 0.25
+    assert torch.allclose(probs[0], torch.tensor([0.25, 0.5, 0.25]), atol=1e-6)
+    # mostly non-neutral and mostly negative -> negative dominates
+    assert int(probs[1].argmax()) == 0
+    # mostly neutral -> neutral dominates
+    assert int(probs[2].argmax()) == 1
+
+
+@pytest.mark.parametrize("model_name", ["cma", "cma_hier", "early"])
+@pytest.mark.parametrize("mode", ["two_stage", "aux", "default"])
+def test_specialised_model_forward(model_name, mode):
+    torch.manual_seed(0)
+    cfg = {"hidden_dim": 16, "dropout": 0.0, "num_heads": 4, "num_queries": 2,
+           "modality_dropout": 0.0}
+    if mode == "two_stage":
+        cfg["two_stage"] = True
+    elif mode == "aux":
+        cfg["aux_polarity"] = True
+        cfg["aux_polarity_weight"] = 0.3
+    m = build_model(model_name, 12, 8, cfg)
+    m.eval()
+    xt, xi = torch.randn(5, 12), torch.randn(5, 8)
+    with torch.no_grad():
+        logits = m(text_x=xt, image_x=xi)
+        assert logits.shape == (5, 3)
+        assert torch.isfinite(logits).all()
+        is_two_stage = mode == "two_stage" or model_name == "cma_hier"
+        if is_two_stage:
+            # two-stage logits are log-probabilities with matching composition
+            assert torch.allclose(logits.exp().sum(dim=-1), torch.ones(5), atol=1e-5)
+            out = m(text_x=xt, image_x=xi, return_stages=True)
+            assert len(out) == 3 and out[1].shape == (5, 2) and out[2].shape == (5, 2)
+        if mode == "aux":
+            logits2, aux_logits = m(text_x=xt, image_x=xi, return_aux=True)
+            assert torch.allclose(logits2, logits)
+            assert aux_logits.shape == (5, 2)
+            assert torch.isfinite(aux_logits).all()
+            assert hasattr(m, "polarity_head")
+
+
+def test_default_model_backward_compatible_state_dict():
+    torch.manual_seed(0)
+    cfg = {"hidden_dim": 16, "dropout": 0.1, "num_heads": 4, "num_queries": 2,
+           "modality_dropout": 0.0}
+    m_default = build_model("cma", 12, 8, cfg)
+    m_explicit = build_model("cma", 12, 8, {**cfg, "two_stage": False, "aux_polarity": False})
+    keys_a = set(m_default.state_dict().keys())
+    keys_b = set(m_explicit.state_dict().keys())
+    assert keys_a == keys_b
+    assert not any("polarity_head" in k or "stage1_head" in k or "stage2_head" in k
+                   for k in keys_a)
+    assert "head.net.0.weight" in keys_a
+
+
+@pytest.mark.parametrize("mode", ["two_stage", "aux"])
+def test_train_smoke_specialised_modes(mode):
+    torch.manual_seed(0)
+    rng = np.random.RandomState(0)
+    n = 30
+    y = np.array([0, 1, 2] * 10)
+    xt = rng.randn(n, 12).astype(np.float32)
+    xi = rng.randn(n, 8).astype(np.float32)
+    tr = to_tensors(xt, xi, y)
+    cfg = {"epochs": 2, "batch_size": 8, "hidden_dim": 16, "threads": 1,
+           "mixup_alpha": 0.2, "modality_dropout": 0.0}
+    if mode == "two_stage":
+        model_name = "cma_hier"
+        cfg["two_stage_weight"] = 0.1
+    else:
+        model_name = "cma"
+        cfg.update({"aux_polarity": True, "aux_polarity_weight": 0.3})
+    res = train_model(model_name, cfg, tr, None, seed=0)
+    probs = evaluate(res["model"], model_name, tr["xt"], tr["xi"], tr["y"],
+                     return_preds=True)[2]
+    assert probs.shape == (n, 3)
+    assert np.allclose(probs.sum(1), 1.0, atol=1e-5)
+    assert np.isfinite(probs).all()
+
+
+def test_error_profile_counts():
+    labels = np.array([0, 1, 2, 2, 1, 0])
+    preds = np.array([2, 1, 0, 1, 0, 0])
+    prof = error_profile(labels, preds)
+    assert prof["total_errors"] == 4
+    assert prof["polarity_flips"] == 2  # 0->2 and 2->0
+    assert prof["neutral_missed"] == 1  # 1->0
+    assert prof["non_neutral_to_neutral"] == 1  # 2->1
+    assert prof["error_pairs"]["negative->positive"] == 1
 
 
 def test_project_submission_file_format():

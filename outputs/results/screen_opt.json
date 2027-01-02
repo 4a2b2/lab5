@@ -140,5 +140,67 @@
     "config": {
       "augment": "jitter"
     }
+  },
+  "polar_aux01": {
+    "acc_mean": 0.7534332084893882,
+    "acc_std": 0.004369538077403201,
+    "f1_mean": 0.6620489380421353,
+    "f1_std": 0.0004075115659210593,
+    "epochs": [
+      7,
+      3
+    ],
+    "time": 14.9,
+    "config": {
+      "model": "cma",
+      "aux_polarity": true,
+      "aux_polarity_weight": 0.1
+    }
+  },
+  "polar_aux03": {
+    "acc_mean": 0.7515605493133584,
+    "acc_std": 0.0037453183520598787,
+    "f1_mean": 0.6646575701734747,
+    "f1_std": 0.0043280908713884125,
+    "epochs": [
+      7,
+      3
+    ],
+    "time": 14.6,
+    "config": {
+      "model": "cma",
+      "aux_polarity": true,
+      "aux_polarity_weight": 0.3
+    }
+  },
+  "polar_aux05": {
+    "acc_mean": 0.7534332084893882,
+    "acc_std": 0.0018726591760299671,
+    "f1_mean": 0.6713806004330622,
+    "f1_std": 0.005143942440708316,
+    "epochs": [
+      7,
+      3
+    ],
+    "time": 18.0,
+    "config": {
+      "model": "cma",
+      "aux_polarity": true,
+      "aux_polarity_weight": 0.5
+    }
+  },
+  "polar_two_stage": {
+    "acc_mean": 0.7496878901373283,
+    "acc_std": 0.004369538077403201,
+    "f1_mean": 0.6638408308288647,
+    "f1_std": 0.013722123555074406,
+    "epochs": [
+      4,
+      3
+    ],
+    "time": 17.8,
+    "config": {
+      "model": "cma_hier"
+    }
   }
 }

@@ -38,6 +38,30 @@ class MLP(nn.Module):
         return self.net(x)
 
 
+def compose_two_stage_probs(stage1_logits, stage2_logits):
+    """Compose a two-stage decomposition into 3-class log-probabilities.
+
+    ``stage1_logits`` is (B, 2) with columns ``[non-neutral, neutral]`` and
+    ``stage2_logits`` is (B, 2) with columns ``[negative, positive]`` (the
+    polarity prior only applies to the non-neutral branch).  Returns
+    ``(log_probs, probs)`` with class order
+    ``[negative, neutral, positive]``; probabilities sum to one per row.
+    Using log-probabilities as the 3-class logits makes the standard CE loss
+    equal the exact negative log-likelihood of the factorised model.
+    """
+    log_p1 = F.log_softmax(stage1_logits, dim=-1)
+    log_p2 = F.log_softmax(stage2_logits, dim=-1)
+    log_p3 = torch.stack(
+        [
+            log_p1[:, 0] + log_p2[:, 0],
+            log_p1[:, 1],
+            log_p1[:, 0] + log_p2[:, 1],
+        ],
+        dim=-1,
+    )
+    return log_p3, log_p3.exp()
+
+
 class ModalityEncoder(nn.Module):
     """Project one modality embedding into the common latent space."""
 
@@ -110,14 +134,46 @@ class UniModalClassifier(nn.Module):
 
 
 class EarlyFusion(nn.Module):
-    """Early fusion: concatenate raw features then classify."""
+    """Early fusion: concatenate raw features then classify.
 
-    def __init__(self, text_dim: int, image_dim: int, hidden_dim: int = 256, dropout: float = 0.3, num_classes: int = 3):
+    Optional specialised heads (both disabled by default for backwards
+    compatibility):
+      * ``two_stage=True`` replaces the 3-class head with a neutral vs
+        non-neutral head and a positive/negative polarity head whose
+        probabilities are composed into the 3-class posterior.
+      * ``aux_polarity=True`` keeps the standard 3-class head and adds an
+        auxiliary positive/negative polarity head used as a multi-task loss.
+    """
+
+    def __init__(self, text_dim: int, image_dim: int, hidden_dim: int = 256, dropout: float = 0.3,
+                 num_classes: int = 3, aux_polarity: bool = False, two_stage: bool = False):
         super().__init__()
-        self.net = MLP(text_dim + image_dim, hidden_dim, num_classes, dropout)
+        self.in_dim = text_dim + image_dim
+        self.aux_polarity = bool(aux_polarity)
+        self.two_stage = bool(two_stage)
+        if self.two_stage:
+            self.stage1_head = MLP(self.in_dim, hidden_dim, 2, dropout)
+            self.stage2_head = MLP(self.in_dim, hidden_dim, 2, dropout)
+        else:
+            self.net = MLP(self.in_dim, hidden_dim, num_classes, dropout)
+        if self.aux_polarity:
+            self.polarity_head = MLP(self.in_dim, hidden_dim, 2, dropout)
 
-    def forward(self, text_x=None, image_x=None, text_mask=None):
-        return self.net(torch.cat([text_x, image_x], dim=-1))
+    def forward(self, text_x=None, image_x=None, text_mask=None,
+                return_aux: bool = False, return_stages: bool = False):
+        feat = torch.cat([text_x, image_x], dim=-1)
+        s1 = s2 = None
+        if self.two_stage:
+            s1 = self.stage1_head(feat)
+            s2 = self.stage2_head(feat)
+            logits, _ = compose_two_stage_probs(s1, s2)
+        else:
+            logits = self.net(feat)
+        if return_stages and self.two_stage:
+            return logits, s1, s2
+        if return_aux and self.aux_polarity:
+            return logits, self.polarity_head(feat)
+        return logits
 
 
 class LateFusion(nn.Module):
@@ -207,6 +263,8 @@ class CrossModalAttentionFusion(_DualEncoder):
         text_input: str = "vector",
         token_pool_queries: int = 4,
         token_pool_residual: bool = True,
+        aux_polarity: bool = False,
+        two_stage: bool = False,
     ):
         super().__init__(text_dim, image_dim, hidden_dim, dropout)
         d = hidden_dim
@@ -216,6 +274,8 @@ class CrossModalAttentionFusion(_DualEncoder):
         self.head_dim = d // num_heads
         self.modality_dropout = modality_dropout
         self.text_input = text_input
+        self.aux_polarity = bool(aux_polarity)
+        self.two_stage = bool(two_stage)
         self.token_pool = None
         if text_input == "tokens":
             self.token_pool = TokenAttentionPooling(
@@ -231,7 +291,14 @@ class CrossModalAttentionFusion(_DualEncoder):
         self.attn_norm = nn.LayerNorm(d)
         self.attn_ffn = MLP(d, d, d, dropout)
         self.gate = nn.Linear(2 * d, d)
-        self.head = MLP((num_queries + 1) * d, d, num_classes, dropout)
+        feat_dim = (num_queries + 1) * d
+        if self.two_stage:
+            self.stage1_head = MLP(feat_dim, d, 2, dropout)
+            self.stage2_head = MLP(feat_dim, d, 2, dropout)
+        else:
+            self.head = MLP(feat_dim, d, num_classes, dropout)
+        if self.aux_polarity:
+            self.polarity_head = MLP(feat_dim, d, 2, dropout)
 
     def encode_text(self, text_x, text_mask=None):
         if self.token_pool is not None:
@@ -239,7 +306,8 @@ class CrossModalAttentionFusion(_DualEncoder):
         return text_x
 
     def forward(self, text_x=None, image_x=None, return_attn: bool = False,
-                return_features: bool = False, text_mask=None):
+                return_features: bool = False, text_mask=None,
+                return_aux: bool = False, return_stages: bool = False):
         if isinstance(text_x, tuple):  # (tokens, mask) convenience form
             text_x, text_mask = text_x
         text_x = self.encode_text(text_x, text_mask)
@@ -262,12 +330,22 @@ class CrossModalAttentionFusion(_DualEncoder):
         g = torch.sigmoid(self.gate(torch.cat([t, v], dim=-1)))
         summary = g * t + (1 - g) * v
         feat = torch.cat([q_out.flatten(1), summary], dim=-1)
-        logits = self.head(feat)
+        s1 = s2 = None
+        if self.two_stage:
+            s1 = self.stage1_head(feat)
+            s2 = self.stage2_head(feat)
+            logits, _ = compose_two_stage_probs(s1, s2)
+        else:
+            logits = self.head(feat)
         if return_features:
             return logits, feat
         if return_attn:
             # attn_w: (B, H, Q, 2) -> average over heads: (B, Q, 2)
             return logits, attn_w.mean(dim=1)
+        if return_stages and self.two_stage:
+            return logits, s1, s2
+        if return_aux and self.aux_polarity:
+            return logits, self.polarity_head(feat)
         return logits
 
 
@@ -275,19 +353,23 @@ def build_model(name: str, text_dim: int, image_dim: int, cfg: dict) -> nn.Modul
     name = name.lower()
     hidden = cfg.get("hidden_dim", 256)
     dropout = cfg.get("dropout", 0.3)
+    aux_polarity = bool(cfg.get("aux_polarity", False)) or float(cfg.get("aux_polarity_weight", 0.0)) > 0
+    two_stage = bool(cfg.get("two_stage", False))
     if name == "text_only":
         return UniModalClassifier(text_dim, hidden, dropout)
     if name == "image_only":
         return UniModalClassifier(image_dim, hidden, dropout)
     if name == "early":
-        return EarlyFusion(text_dim, image_dim, hidden, dropout)
+        return EarlyFusion(text_dim, image_dim, hidden, dropout,
+                           aux_polarity=aux_polarity, two_stage=two_stage)
     if name == "late":
         return LateFusion(text_dim, image_dim, hidden, dropout)
     if name == "gmu":
         m = GMUFusion(text_dim, image_dim, hidden, dropout)
         m.modality_dropout = cfg.get("modality_dropout", 0.0)
         return m
-    if name in ("cma", "cma_fusion"):
+    if name in ("cma", "cma_fusion", "cma_hier", "cma_two_stage"):
+        model_two_stage = two_stage or name in ("cma_hier", "cma_two_stage")
         return CrossModalAttentionFusion(
             text_dim,
             image_dim,
@@ -299,6 +381,8 @@ def build_model(name: str, text_dim: int, image_dim: int, cfg: dict) -> nn.Modul
             text_input=cfg.get("text_input", "vector"),
             token_pool_queries=cfg.get("token_pool_queries", 4),
             token_pool_residual=bool(cfg.get("token_pool_residual", True)),
+            aux_polarity=aux_polarity,
+            two_stage=model_two_stage,
         )
     if name in ("text_only_tokens",):
         return TokenTextClassifier(

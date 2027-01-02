@@ -184,15 +184,43 @@ def make_loss(cfg: dict, y_train: np.ndarray):
     raise ValueError(name)
 
 
-def _forward(model, name, bt, bv, bm=None):
+def _forward(model, name, bt, bv, bm=None, return_aux=False, return_stages=False):
     if name == "text_only":
         return model(text_x=bt, text_mask=bm)
     if name == "image_only":
         return model(image_x=bv)
+    if return_stages:
+        return model(text_x=bt, image_x=bv, text_mask=bm, return_stages=True)
+    if return_aux:
+        return model(text_x=bt, image_x=bv, text_mask=bm, return_aux=True)
     return model(text_x=bt, image_x=bv, text_mask=bm)
 
 
 def _compute_loss(model, name, cfg, criterion, out, y, aux_criterion=None):
+    if getattr(model, "two_stage", False):
+        logits, s1, s2 = out
+        loss = criterion(logits, y)
+        w = float(cfg.get("two_stage_weight", 0.0))
+        if w > 0:
+            ce = aux_criterion if aux_criterion is not None else criterion
+            # stage1: [non-neutral, neutral], stage2: [negative, positive]
+            target_neu = (y == 1).long()
+            stage_loss = ce(s1, target_neu)
+            mask = y != 1
+            if mask.any():
+                target_pol = (y[mask] == 2).long()
+                stage_loss = stage_loss + ce(s2[mask], target_pol)
+            loss = loss + w * stage_loss
+        return loss, logits
+    if getattr(model, "aux_polarity", False) and float(cfg.get("aux_polarity_weight", 0.0)) > 0:
+        logits, aux_logits = out
+        loss = criterion(logits, y)
+        mask = y != 1
+        if mask.any():
+            target_pol = (y[mask] == 2).long()
+            ce = aux_criterion if aux_criterion is not None else criterion
+            loss = loss + float(cfg.get("aux_polarity_weight", 0.0)) * ce(aux_logits[mask], target_pol)
+        return loss, logits
     if isinstance(out, tuple):  # LateFusion returns (fused, text_logits, image_logits)
         logits, lt, li = out
         loss = criterion(logits, y)
@@ -306,6 +334,16 @@ def train_model(
     def eval_model():
         return ema_model if use_ema else model
 
+    model_two_stage = getattr(model, "two_stage", False)
+    model_aux = getattr(model, "aux_polarity", False) and float(cfg.get("aux_polarity_weight", 0.0)) > 0
+
+    def forward_train(bt, bv, bm):
+        if model_two_stage:
+            return _forward(model, model_name, bt, bv, bm, return_stages=True)
+        if model_aux:
+            return _forward(model, model_name, bt, bv, bm, return_aux=True)
+        return _forward(model, model_name, bt, bv, bm)
+
     for epoch in range(epochs):
         model.train()
         perm = torch.randperm(n)
@@ -327,12 +365,12 @@ def train_model(
                 if bm is not None:
                     bm = torch.maximum(bm, bm[pidx])
                 by2 = by[pidx]
-                out = _forward(model, model_name, bt, bv, bm)
+                out = forward_train(bt, bv, bm)
                 loss_a, _ = _compute_loss(model, model_name, cfg, criterion, out, by, aux_criterion)
                 loss_b, _ = _compute_loss(model, model_name, cfg, criterion, out, by2, aux_criterion)
                 loss = lam * loss_a + (1 - lam) * loss_b
             else:
-                out = _forward(model, model_name, bt, bv, bm)
+                out = forward_train(bt, bv, bm)
                 loss, _ = _compute_loss(model, model_name, cfg, criterion, out, by, aux_criterion)
             optimizer.zero_grad()
             loss.backward()
